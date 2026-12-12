@@ -42,7 +42,6 @@ const SOCIAL_ICONS = {
 document.addEventListener("DOMContentLoaded", () => {
   renderProfile();
   initActions();
-  initQRCodeModal();
 });
 
 /**
@@ -248,10 +247,10 @@ function initActions() {
     addContactBtn.addEventListener("click", addToContacts);
   }
 
-  // 2. Share Profile Button
-  const shareBtn = document.getElementById("btn-share");
-  if (shareBtn) {
-    shareBtn.addEventListener("click", shareProfile);
+  // 2. Download CV Button
+  const downloadCvBtn = document.getElementById("btn-download-cv");
+  if (downloadCvBtn) {
+    downloadCvBtn.addEventListener("click", downloadCV);
   }
 }
 
@@ -358,155 +357,16 @@ async function addToContacts() {
 }
 
 /**
- * Shares the profile using Web Share API with clipboard fallback.
+ * Downloads the CV PDF file.
  */
-async function shareProfile() {
-  const shareUrl = window.location.href.split("#")[0];
-  const shareTitle = `${profile.fullName || "Profile"} | Digital Business Card`;
-  const shareText = `Connect with ${profile.fullName || "me"} (${profile.jobTitle || ""}${profile.company ? " at " + profile.company : ""})`;
-
-  if (navigator.share && navigator.canShare && navigator.canShare({ url: shareUrl })) {
-    try {
-      await navigator.share({
-        title: shareTitle,
-        text: shareText,
-        url: shareUrl
-      });
-      return;
-    } catch (err) {
-      if (err.name === "AbortError") {
-        return; // User cancelled the share dialog
-      }
-    }
-  }
-
-  // Fallback: Copy URL to clipboard
-  copyToClipboard(shareUrl, "Profile link copied to clipboard!");
-}
-
-/**
- * Initializes QR Code Modal Dialog & QR Code Canvas generation.
- */
-function initQRCodeModal() {
-  const qrBtn = document.getElementById("btn-qr");
-  const modal = document.getElementById("qr-modal");
-  const closeBtn = document.getElementById("modal-close-btn");
-  const qrTarget = document.getElementById("qr-target");
-  const copyLinkBtn = document.getElementById("modal-copy-link-btn");
-  const downloadQrBtn = document.getElementById("modal-download-qr-btn");
-
-  let qrGenerated = false;
-
-  // Render QR Code
-  function generateQRCode() {
-    if (qrGenerated) return;
-
-    const currentUrl = window.location.href.split("#")[0];
-    
-    // Check if qrcode library is loaded
-    if (typeof qrcode !== "undefined") {
-      try {
-        // Create QR Code (typeNumber 0 = auto-detect, 'M' error correction)
-        const qr = qrcode(0, "M");
-        qr.addData(currentUrl);
-        qr.make();
-
-        const moduleCount = qr.getModuleCount();
-        const cellSize = 6;
-        const margin = 16;
-        const canvasSize = moduleCount * cellSize + margin * 2;
-
-        const canvas = document.createElement("canvas");
-        canvas.width = canvasSize;
-        canvas.height = canvasSize;
-        canvas.id = "qr-canvas";
-
-        const ctx = canvas.getContext("2d");
-        // Background
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvasSize, canvasSize);
-
-        // Modules
-        ctx.fillStyle = "#0c0c0e";
-        for (let row = 0; row < moduleCount; row++) {
-          for (let col = 0; col < moduleCount; col++) {
-            if (qr.isDark(row, col)) {
-              ctx.fillRect(margin + col * cellSize, margin + row * cellSize, cellSize, cellSize);
-            }
-          }
-        }
-
-        qrTarget.innerHTML = "";
-        qrTarget.appendChild(canvas);
-        qrGenerated = true;
-        return;
-      } catch (err) {
-        console.error("QR Code canvas generation failed, falling back to SVG:", err);
-      }
-    }
-
-    // Fallback: Render SVG or simple placeholder if script wasn't loaded
-    qrTarget.innerHTML = `<div style="padding: 20px; font-size: 13px; color: #111;">${escapeHTML(currentUrl)}</div>`;
-  }
-
-  // Open Modal
-  function openModal() {
-    generateQRCode();
-    modal.classList.add("is-open");
-    modal.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden";
-  }
-
-  // Close Modal
-  function closeModal() {
-    modal.classList.remove("is-open");
-    modal.setAttribute("aria-hidden", "true");
-    document.body.style.overflow = "";
-  }
-
-  if (qrBtn) qrBtn.addEventListener("click", openModal);
-  if (closeBtn) closeBtn.addEventListener("click", closeModal);
-
-  // Close when clicking modal backdrop
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) {
-      closeModal();
-    }
-  });
-
-  // Close with Escape key
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modal.classList.contains("is-open")) {
-      closeModal();
-    }
-  });
-
-  // Modal Copy Link Button
-  if (copyLinkBtn) {
-    copyLinkBtn.addEventListener("click", () => {
-      const url = window.location.href.split("#")[0];
-      copyToClipboard(url, "Profile link copied to clipboard!");
-    });
-  }
-
-  // Modal Download QR Image Button
-  if (downloadQrBtn) {
-    downloadQrBtn.addEventListener("click", () => {
-      const canvas = document.getElementById("qr-canvas");
-      if (canvas) {
-        const dataUrl = canvas.toDataURL("image/png");
-        const a = document.createElement("a");
-        a.href = dataUrl;
-        a.download = `${(profile.fullName || "profile").replace(/\s+/g, "_")}_QRCode.png`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        showToast("QR code image downloaded");
-      } else {
-        showToast("QR code not ready");
-      }
-    });
-  }
+function downloadCV() {
+  const link = document.createElement("a");
+  link.href = "cv.pdf";
+  link.download = "cv.pdf";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  showToast("Downloading CV...");
 }
 
 /**
